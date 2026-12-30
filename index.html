@@ -155,12 +155,12 @@ const C=[
 ];
 const $=id=>document.getElementById(id),letters=["А","Б","В","Г"];
 const SANTA_AUDIO={
- greeting:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-greeting.mp3",
- invite:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-invite.mp3",
- correct:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-correct.mp3",
- wrong:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-wrong.mp3",
- handover:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-handover.mp3",
- finale:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-finale.mp3"
+ greeting:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-greeting-v2.mp3",
+ invite:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-invite-v2.mp3",
+ correct:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-correct-v2.mp3",
+ wrong:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-wrong-v2.mp3",
+ handover:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-handover-v2.mp3",
+ finale:"https://wxyatzrgtroxjbxfbtxr.supabase.co/storage/v1/object/public/game-audio/santa-finale-v2.mp3"
 };
 let santaAudio=null,santaQueue=[],santaBusy=false;
 function playSanta(key){if(role!=="host"||!SANTA_AUDIO[key])return;santaQueue.push(key);if(!santaBusy)nextSanta()}
