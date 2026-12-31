@@ -201,7 +201,27 @@ if(room.current_question){let q=room.current_question;if(q.playerId!==me.id){pla
 if(room.phase==="choose_points"){playerScreen("pointsScreen");say("pickedCategory",C[room.selected_category]?.name||"Выбери баллы");[...$("pointChoices").querySelectorAll("[data-points]")].forEach(b=>{b.disabled=(room.used_questions||[]).includes(room.selected_category+"-"+Number(b.dataset.points))});return}
 playerScreen("categoryScreen");say("playerSpeech","Выбери категорию.");$("categoryChoices").innerHTML=C.map((c,ci)=>'<button class="category" data-category="'+ci+'">'+c.name+'</button>').join("")}
 async function chooseCategory(ci){if(!room||!me||room.active_player_id!==me.id||room.current_question||!Number.isInteger(ci)||!C[ci])return;const roomId=room.id;const playerId=me.id;say("joinStatus","Открываем категорию…");try{let {data:updated,error}=await db.from("game_rooms").update({phase:"choose_points",selected_category:ci}).eq("id",roomId).eq("active_player_id",playerId).eq("status","playing").is("current_question",null).select("*").single();if(error||!updated)throw error||new Error("Состояние комнаты не обновилось");room=updated;renderPlayerState()}catch(e){say("joinStatus","Не удалось выбрать категорию: "+(e.message||"ошибка связи"));}}
-async function submitAnswer(i){let q=room?.current_question;if(!q||q.answered||room.active_player_id!==me.id)return;let correct=i===q.correctIndex;let updated={...q,answered:true,selectedIndex:i,correct,timedOut:false};let {error}=await db.from("game_rooms").update({current_question:updated,answer_revealed:true,phase:"result",ends_at:null,used_questions:[...(room.used_questions||[]),q.key]}).eq("id",room.id).eq("active_player_id",me.id);if(error){say("answerStatus","Не удалось отправить ответ: "+error.message);return}if(correct){let current=players.find(p=>p.id===me.id);await db.from("game_players").update({score:(current?.score||0)+q.points,answered_at:new Date().toISOString()}).eq("id",me.id)}}
+async function submitAnswer(i){
+ const q=room?.current_question;
+ if(!q||q.answered||room.active_player_id!==me.id)return;
+ const buttons=[...$("phoneAnswers").querySelectorAll("button")];
+ buttons.forEach(b=>b.disabled=true);
+ say("answerStatus","Сохраняем ответ и начисляем баллы…");
+ try{
+  const {data:updated,error}=await db.rpc("submit_game_answer",{
+   p_room_id:room.id,
+   p_player_id:me.id,
+   p_answer_index:i
+  });
+  if(error||!updated)throw error||new Error("Результат не подтвердился");
+  room=updated;
+  await loadPlayers();
+  renderPlayerState();
+ }catch(e){
+  buttons.forEach(b=>b.disabled=false);
+  say("answerStatus","Ответ не сохранён: "+(e.message||"ошибка связи")+". Попробуй нажать ещё раз.");
+ }
+}
 async function advanceTurn(){if(role!=="host"||!room||room.status!=="playing")return;let order=room.turn_order||[],nextIndex=(Number(room.turn_index||0)+1)%Math.max(order.length,1),nextId=order[nextIndex];let {error}=await db.from("game_rooms").update({current_question:null,answer_revealed:false,ends_at:null,phase:"choose_category",selected_category:null,turn_index:nextIndex,active_player_id:nextId}).eq("id",room.id);if(error){say("hostStatus","Не удалось передать ход: "+error.message);return}room={...room,current_question:null,answer_revealed:false,ends_at:null,phase:"choose_category",turn_index:nextIndex,active_player_id:nextId};onRoomUpdate()}
 async function timeoutQuestion(){if(role!=="host"||!room?.current_question||room.current_question.answered)return;let q={...room.current_question,answered:true,timedOut:true};let {error}=await db.from("game_rooms").update({current_question:q,answer_revealed:true,phase:"result",ends_at:null,used_questions:[...(room.used_questions||[]),q.key]}).eq("id",room.id);if(error)say("hostStatus","Не удалось завершить таймер: "+error.message)}
 function startHostClock(){clearInterval(tick);tick=setInterval(async()=>{if(!room||room.status!=="playing")return;let q=room.current_question;if(q&&!q.answered&&room.ends_at){let left=Math.max(0,Math.ceil((new Date(room.ends_at).getTime()-Date.now())/1000));$("clock").textContent=left;$("clock").classList.toggle("low",left<=7);if(left===0)await timeoutQuestion()}else if(q?.answered){if(!advanceTimer){advanceTimer=setTimeout(async()=>{advanceTimer=null;let used=room.used_questions||[];if(used.length>=C.length*5){await db.from("game_rooms").update({status:"finished",phase:"finished",current_question:null,ends_at:null}).eq("id",room.id);room={...room,status:"finished",phase:"finished"};onRoomUpdate()}else await advanceTurn()},4500)}}else{$("clock").textContent="30";$("clock").classList.remove("low")}},1000)}
